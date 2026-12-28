@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controle de plantões e rendas</title>
+<style>
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14252f;--mute:#546974;--line:#cfdae0;--acc:#b3261e;--onacc:#fff;--mil:#4b5320}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a21;--card:#182730;--ink:#e8f0f3;--mute:#9fb3bd;--line:#31444f;--acc:#ff8a80;--onacc:#2b0503;--mil:#b5bd6e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}h1{font-size:1.4rem;border-left:8px solid var(--acc);padding-left:10px}h2{font-size:1.1rem;margin-top:26px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{display:block;font-size:.85rem;color:var(--mute)}
+input,select,button{width:100%;font:inherit;padding:9px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=checkbox]{width:auto;margin-right:8px}button{cursor:pointer}.main{background:var(--acc);color:var(--onacc);border:0;font-weight:700;margin:12px 0}
+.big{font-size:2rem;font-weight:800}.desc{color:var(--mil);font-weight:700}
+.row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:7px 0}.row>span:last-child{text-align:right;white-space:nowrap}
+small{color:var(--mute)}.del{width:auto;padding:2px 8px;margin-left:8px}
+.chk{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--ink);margin:10px 0 0}
+.chk input{width:auto;margin:0}
+.aviso{min-height:1.2em;font-size:.85rem;color:var(--mute);margin-top:6px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.col{border:1px solid var(--line);border-radius:8px;padding:8px}
+.col b{display:block;font-size:.8rem;color:var(--mute);font-weight:600}
+.col .v{font-size:1.3rem;font-weight:800}
+.col.sel{border-color:var(--acc)}
+.col.sel .v{color:var(--acc)}
+.tag{font-size:.7rem;color:var(--acc);font-weight:700;margin-left:4px}
+.m{text-align:right}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+.item:last-of-type{margin-bottom:0}
+.item .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.item .dt{font-size:.8rem;color:var(--mute)}
+.item .vl{font-weight:800;font-size:1.05rem;white-space:nowrap}
+.item .vl.out{color:var(--acc)}
+.item .vl.in{color:var(--mil)}
+.item .who{font-weight:600;margin-top:2px}
+.item .det{font-size:.82rem;color:var(--mute);margin-top:2px;line-height:1.35}
+.item .det b{color:var(--ink);font-weight:600}
+.item .li{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;margin-top:4px}
+.item .li .l{color:var(--mute)}
+.item .li .r{font-weight:700}
+.item .badge{display:inline-block;font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin-left:6px}
+.tot{border-top:2px solid var(--line);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;font-weight:800}
+.vazio{font-size:.85rem;color:var(--mute);font-style:italic;margin:0}
+.nota{font-size:.75rem;color:var(--mute);margin-top:8px}
+</style></head><body><main>
+<h1>Plantões e rendas</h1>
+<form id="f" class="box">
+<div class="grid">
+<label>Data<input id="data" type="date" required></label>
+<label>Tipo<select id="tipo"><option value="extra">Extra (PIX)</option><option value="clt">Salário CLT</option><option value="passagem">Passagem (só passou pela conta)</option></select></label>
+<label>Quem pagou<input id="fonte" list="fontes" required></label>
+<label>Turno<select id="turno"><option>SD 12h</option><option>SN 12h</option><option>24h</option><option>Mensal</option></select></label>
+<label>Quem trabalhou<input id="quem" value="Martins" required></label>
+<label>Valor (CLT: bruto)<input id="valor" class="m" inputmode="numeric" required></label>
+<label id="wrapLiq">Líquido (só CLT)<input id="liquido" class="m" inputmode="numeric" placeholder="0,00"></label>
+<label>Repassado a condutor<input id="repasse" class="m" inputmode="numeric" placeholder="0,00"></label>
+<label>Data do PIX de repasse<input id="dr" type="date"></label>
+<label>IR já retido<input id="ir" class="m" inputmode="numeric" placeholder="0,00"></label>
+</div>
+<datalist id="fontes"><option>LEFE<option>Só Saúde<option>HRL<option>HTO<option>Condutor</datalist>
+<p><label class="chk"><input id="pf" type="checkbox">Quem pagou é pessoa física (entra no Carnê-Leão)</label></p>
+<button class="main">Salvar lançamento</button>
+<small>CLT: bruto (contracheque) e líquido (caiu na conta). Se deixar líquido em branco, usa o bruto. Passagem: só passou pela conta, não é renda.</small>
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+</form>
+
+<h2>Resumo</h2>
+<div class="box">
+<div class="grid"><label>Mês<input id="mes" type="month"></label><label>Dependentes<input id="deps" type="number" min="0" max="20" value="3" inputmode="numeric"></label></div>
+<label class="chk"><input id="abate" type="checkbox">Descontar repasses da base do IR (só se o contador confirmar)</label>
+<div id="resumo"></div>
+</div>
+
+<h2>Lançamentos do mês</h2><div id="lista" class="box"></div>
+<h2>Repasses (saídas PIX)</h2><div id="saidas" class="box"></div>
+<h2>Passagens (fora do cálculo)</h2><div id="passagens" class="box"></div>
+<h2>Histórico por mês</h2><div id="hist" class="box"></div>
+
+<h2>Cópia de segurança</h2>
+<div class="box grid"><button id="csv">Baixar planilha</button><button id="bk">Baixar backup</button><label style="grid-column:1/-1">Restaurar backup<input id="rest" type="file" accept=".json"></label></div>
+<p><small>Estimativa com as tabelas de 2026, supondo que continuem em 2027. Usa o maior entre o desconto simplificado e os dependentes; não soma os dois. Não inclui INSS, pensão ou outras deduções. Passagens ficam fora do cálculo: guarde os comprovantes e confirme com o contador.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id),K='rendas-anderson-v6',OLD=['rendas-anderson-v5','rendas-anderson-v4','rendas-anderson-v3','rendas-anderson-v2','rendas-anderson-v1'];
+const R=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const F=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const D=s=>'<span class="desc">'+s+'</span>';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=v=>typeof v==='number'?(isFinite(v)?v:0):parseFloat(String(v||0).replace(/\./g,'').replace(',','.'))||0;
+const ok=d=>/^\d{4}-\d{2}-\d{2}$/.test(d),br=d=>ok(d)?d.split('-').reverse().join('/'):'—';
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
+function limpar(a){
+  if(!Array.isArray(a))return [];
+  const ids=new Set();
+  return a.filter(x=>x&&ok(x.data)).map(x=>{
+    let id=String(x.id||uid());if(ids.has(id))id=uid();ids.add(id);
+    const valor=num(x.valor),repasse=num(x.repasse),fonte=String(x.fonte||'—').trim().replace(/\s+/g,' ');
+    const tipo=['clt','passagem'].includes(x.tipo)?x.tipo:'extra';
+    let liquido=num(x.liquido);if(!(liquido>0))liquido=valor;
+    return{id,data:x.data,tipo,fonte,turno:String(x.turno||'—').trim()||'—',quem:String(x.quem||'Martins').trim()||'Martins',
+      valor,liquido,repasse,ir:num(x.ir),dr:repasse>0?(ok(x.dr)?x.dr:x.data):'',
+      pf:x.pf===undefined?/condutor/i.test(fonte):!!x.pf};
+  });
+}
+let L=[],pode=true,timer;
+function aviso(t){$('aviso').textContent=t;clearTimeout(timer);if(t)timer=setTimeout(()=>$('aviso').textContent='',5000)}
+try{
+  for(const k of [K,...OLD]){const s=localStorage.getItem(k);if(!s)continue;const d=JSON.parse(s);L=limpar(d.dados||d);if(d.deps!==undefined)$('deps').value=d.deps;break}
+  const d=localStorage.getItem('rendas-deps');if(d!==null&&!$('deps').value)$('deps').value=d;
+}catch(e){pode=false;aviso('Não consegui ler o histórico. Restaure um backup.')}
+function salvar(){
+  try{if(!pode)throw 0;localStorage.setItem(K,JSON.stringify({v:6,dados:L,deps:+$('deps').value||0}));localStorage.setItem('rendas-deps',$('deps').value);aviso('Salvo neste aparelho.')}
+  catch(e){aviso('Não salvou no navegador. Baixe o backup antes de fechar.')}
+}
+function anualIR(t,dep){
+  if(t<=0)return 0;
+  const b=t-Math.max(Math.min(t*.2,17640),dep*2275.08);
+  const [a,d]=b<=29145.6?[0,0]:b<=33919.8?[.075,2185.92]:b<=45012.6?[.15,4729.91]:b<=55976.16?[.225,8105.85]:[.275,10904.66];
+  const ir=Math.max(0,b*a-d),red=t<=60000?2694.15:t<=88200?8429.73-.095575*t:0;
+  return Math.max(0,ir-red);
+}
+function mensalIR(t,dep){
+  if(t<=0)return 0;
+  const b=t-Math.max(564.80,dep*189.59);
+  const [a,d]=b<=2428.80?[0,0]:b<=2826.65?[.075,182.16]:b<=3751.05?[.15,394.16]:b<=4664.68?[.225,675.49]:[.275,896.00];
+  const ir=Math.max(0,b*a-d);
+  let red=0;
+  if(t<=5000)red=ir;
+  else if(t<=7350)red=Math.max(0,978.62-0.133145*t);
+  return Math.max(0,ir-red);
+}
+const soma=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const linha=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
+function tela(){
+  const m=$('mes').value||hoje.slice(0,7),dep=Math.max(0,parseInt($('deps').value)||0);
+  const mes=L.filter(x=>x.data.startsWith(m)).sort((a,b)=>a.data.localeCompare(b.data));
+  const renda=mes.filter(x=>x.tipo!=='passagem'),ano=L.filter(x=>x.data.startsWith(m.slice(0,4))&&x.tipo!=='passagem');
+  const anos=+m.slice(0,4),hojeAno=new Date().getFullYear();
+  const mesesDec=anos===hojeAno?new Date().getMonth()+1:12;
+  const mesesDados=new Set(ano.map(x=>x.data.slice(0,7))).size;
+  const base=x=>x.valor-($('abate').checked?x.repasse:0);
+  const totalAno=soma(ano,base),anual=mesesDec>0?totalAno/mesesDec*12:0;
+  const irAnual=anualIR(anual,dep),retidoAno=soma(ano,x=>x.ir);
+  const reservaAnual=Math.max(0,irAnual-retidoAno)/12;
+  const porMes={};ano.filter(x=>x.tipo==='extra'&&x.pf).forEach(x=>{const k=x.data.slice(0,7);porMes[k]=(porMes[k]||0)+base(x)});
+  const irMensalAno=Object.values(porMes).reduce((s,v)=>s+mensalIR(v,dep),0);
+  const carneProj=mesesDados>0?(irMensalAno/mesesDados)*mesesDec:0;
+  const reservaCarne=Math.max(0,carneProj-retidoAno)/12;
+  const carneMes=mensalIR(soma(renda.filter(x=>x.tipo==='extra'&&x.pf),base),dep);
+  const reserva=Math.max(reservaAnual,reservaCarne),maior=reservaAnual>=reservaCarne?'anual':'carne';
+  const clt=renda.filter(x=>x.tipo==='clt');
+  const cltBruto=soma(clt,x=>x.valor),cltLiq=soma(clt,x=>x.liquido);
+  const ext=soma(renda.filter(x=>x.tipo==='extra'),x=>x.valor),rep=soma(renda,x=>x.repasse),baseIRmes=soma(renda,base);
+  $('resumo').innerHTML='<p>Reservar para o IR por mês<br><span class="big desc">'+R(reserva)+'</span><br><small>Usando a maior das estimativas ('+(maior==='anual'?'Anual IRPF':'Carnê-Leão')+'). '+dep+' dependente(s).</small></p>'+
+    '<div class="cols">'+
+      '<div class="col'+(maior==='anual'?' sel':'')+'"><b>Anual (IRPF)'+(maior==='anual'?'<span class="tag">maior</span>':'')+'</b><span class="v">'+R(reservaAnual)+'/mês</span></div>'+
+      '<div class="col'+(maior==='carne'?' sel':'')+'"><b>Carnê-Leão (mensal)'+(maior==='carne'?'<span class="tag">maior</span>':'')+'</b><span class="v">'+R(reservaCarne)+'/mês</span></div>'+
+    '</div>'+
+    linha('CLT bruto',R(cltBruto))+linha('CLT líquido (caixa)',R(cltLiq))+linha('Extras recebidos',R(ext))+
+    linha('Repassado a condutores',D('− '+R(rep)))+linha('Ficou com você (caixa)',R(cltLiq+ext-rep))+
+    linha('Base para IR no mês',R(baseIRmes))+linha('Renda tributável projetada no ano',R(anual))+
+    linha('IR estimado no ano (IRPF)',D(R(irAnual)))+linha('IR Carnê-Leão projetado no ano',D(R(carneProj)))+
+    linha('IR retido lançado no ano',R(retidoAno))+linha('Carnê-Leão deste mês',D(R(carneMes)))+
+    `<small>Anual: ${mesesDec} mês(es) decorrido(s) (${mesesDados} com lançamento). Carnê-Leão: média dos meses com lançamento × meses decorridos. Passagens não entram em nada.</small>`;
+  const botao=x=>`<button class="del" data-id="${esc(x.id)}" aria-label="Excluir lançamento de ${br(x.data)}">×</button>`;
+  $('lista').innerHTML=mes.length?mes.map(x=>linha(
+    `<b>${br(x.data)}</b> ${esc(x.fonte)}<br><small>${x.tipo==='clt'?'CLT':x.tipo==='extra'?'Extra':'Passagem'}, ${esc(x.turno)}, ${esc(x.quem)}${x.tipo==='extra'?(x.pf?', pessoa física':', pessoa jurídica'):''}${x.tipo==='clt'&&x.liquido!==x.valor?', líquido '+R(x.liquido):''}${x.repasse?', repasse '+R(x.repasse):''}${x.ir?', IR '+R(x.ir):''}</small>`,
+    `${R(x.tipo==='clt'?x.liquido:x.valor)}${botao(x)}`)).join(''):'<p class="vazio">Nenhum lançamento neste mês. Adicione o primeiro acima.</p>';
+  const sai=L.filter(x=>x.repasse>0&&x.tipo!=='passagem'&&x.dr.startsWith(m)).sort((a,b)=>a.dr.localeCompare(b.dr));
+  $('saidas').innerHTML=sai.length?sai.map(x=>{const ficou=x.valor-x.repasse,zero=Math.abs(ficou)<0.005;
+    return `<div class="item"><div class="top"><span class="dt">${br(x.dr)}</span><span class="vl out">− ${R(x.repasse)}</span></div><div class="who">PIX para ${esc(x.quem)}</div><div class="det">Plantão de <b>${br(x.data)}</b> · ${esc(x.turno)} · ${esc(x.fonte)} · recebido ${R(x.valor)}</div><div class="li"><span class="l">Ficou com você</span><span class="r">${zero?'nada (repassou tudo)':R(ficou)}</span></div></div>`;
+  }).join('')+`<div class="tot"><span>Total de saídas</span><span>− ${R(soma(sai,x=>x.repasse))}</span></div><p class="nota">Repasse = você pagando um condutor para cobrir um plantão seu. Não confundir com Passagem.</p>`
+  :'<p class="vazio">Nenhum repasse neste mês. Repasse é quando você paga um condutor para cobrir um plantão seu.</p>';
+  const pas=mes.filter(x=>x.tipo==='passagem');
+  $('passagens').innerHTML=pas.length?pas.map(x=>{const saiu=x.repasse||x.valor,exata=Math.abs(x.valor-saiu)<0.005;
+    return `<div class="item"><div class="top"><span class="dt">${br(x.data)}</span><span class="vl in">${R(x.valor)}</span></div><div class="who">${esc(x.fonte)} pagou para ${esc(x.quem)}<span class="badge">${esc(x.turno)}</span></div><div class="li"><span class="l">Entrou</span><span class="r">${R(x.valor)}</span></div><div class="li"><span class="l">Saiu</span><span class="r">${R(saiu)}</span></div><div class="li"><span class="l">${exata?'Passagem exata':'Diferença'}</span><span class="r">${exata?'não é renda sua':R(x.valor-saiu)}</span></div></div>`;
+  }).join('')+`<div class="tot"><span>Total de passagens</span><span>${R(soma(pas,x=>x.valor))}</span></div><p class="nota">Não entra em renda, IR nem no "Ficou com você". Serve só de registro.</p>`
+  :'<p class="vazio">Nenhuma passagem neste mês.</p>';
+  const g={};L.filter(x=>x.tipo!=='passagem').forEach(x=>{const k=x.data.slice(0,7);g[k]=(g[k]||0)+(x.tipo==='clt'?x.liquido:x.valor)-x.repasse});
+  $('hist').innerHTML=Object.keys(g).sort().reverse().map(k=>linha(k.split('-').reverse().join('/'),R(g[k]))).join('')||'<p class="vazio">O histórico aparece aqui.</p>';
+}
+document.querySelectorAll('.m').forEach(el=>{
+  el.addEventListener('input',()=>{const pos=el.selectionStart,antes=el.value,d=antes.replace(/\D/g,'');if(!d){el.value='';return}el.value=F(parseInt(d,10)/100);const delta=el.value.length-antes.length;try{el.setSelectionRange(pos+delta,pos+delta)}catch(e){}});
+  el.addEventListener('focus',()=>{requestAnimationFrame(()=>{const l=el.value.length;try{el.setSelectionRange(l,l)}catch(e){}})});
+});
+$('fonte').onchange=()=>{const v=$('fonte').value.trim();if(/condutor/i.test(v))$('pf').checked=true;else if(v&&!/^\d/.test(v))$('pf').checked=false};
+function toggleLiq(){const clt=$('tipo').value==='clt';$('wrapLiq').style.display=clt?'block':'none';if(!clt)$('liquido').value=''}
+$('tipo').onchange=toggleLiq;
+$('f').onsubmit=e=>{
+  e.preventDefault();
+  const v=id=>$(id).value,tipo=v('tipo'),valor=num(v('valor')),repasse=num(v('repasse'));
+  const liquido=tipo==='clt'?(num(v('liquido'))||valor):valor,data=v('data'),dr=v('dr');
+  if(!ok(data))return aviso('Informe uma data válida.');
+  if(valor<=0)return aviso('Informe um valor maior que zero.');
+  if(liquido>valor)return aviso('O líquido não pode ser maior que o bruto.');
+  if(repasse>valor)return aviso('O repasse não pode ser maior que o valor.');
+  if(repasse>0&&dr&&dr<data)return aviso('A data do PIX não pode ser anterior ao plantão.');
+  if(tipo==='passagem'&&num(v('ir'))>0)return aviso('Passagem não tem IR retido — deixe 0.');
+  L.push({id:uid(),data,tipo,fonte:v('fonte').trim().replace(/\s+/g,' '),turno:v('turno'),quem:v('quem').trim().replace(/\s+/g,' '),valor,liquido,repasse,ir:tipo==='passagem'?0:num(v('ir')),dr:repasse>0?(dr||data):'',pf:tipo==='extra'&&$('pf').checked});
+  $('mes').value=data.slice(0,7);['valor','liquido','repasse','ir','dr'].forEach(i=>$(i).value='');$('pf').checked=false;salvar();tela();
+};
+let delTimer;
+$('lista').onclick=e=>{
+  const b=e.target.closest('.del');if(!b)return;
+  if(b.textContent==='×'){b.textContent='Excluir?';clearTimeout(delTimer);delTimer=setTimeout(()=>{if(b.isConnected)b.textContent='×'},3000);return}
+  L=L.filter(x=>x.id!==b.dataset.id);clearTimeout(delTimer);salvar();tela();
+};
+function baixar(nome,txt,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('bk').onclick=()=>baixar('backup-rendas.json',JSON.stringify({v:6,dados:L,deps:+$('deps').value||0}),'application/json');
+$('csv').onclick=()=>{
+  const t=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',n=x=>x.toFixed(2).replace('.',',');
+  baixar('rendas.csv','\ufeffData;Tipo;Quem pagou;Turno;Quem trabalhou;Valor bruto;Liquido;Repassado;IR retido;Data repasse;Pessoa fisica;ID\r\n'+
+    L.map(x=>[x.data,x.tipo,t(x.fonte),t(x.turno),t(x.quem),n(x.valor),n(x.liquido),n(x.repasse),n(x.ir),t(x.dr||''),x.pf?'sim':'nao',t(x.id)].join(';')).join('\r\n'),'text/csv');
+};
+$('rest').onchange=async e=>{
+  try{
+    const d=JSON.parse(await e.target.files[0].text()),dados=Array.isArray(d)?d:(d&&Array.isArray(d.dados)?d.dados:[]);
+    if(!dados.length)throw new Error('sem dados');
+    const ids=new Set(L.map(x=>x.id));L=L.concat(limpar(dados).filter(x=>!ids.has(x.id)));
+    if(d&&d.deps!==undefined)$('deps').value=d.deps;
+    pode=true;salvar();tela();
+  }catch(err){aviso('Arquivo inválido. Escolha um backup gerado aqui.')}
+  finally{e.target.value=''}
+};
+const h=new Date(),hoje=new Date(h-h.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+$('data').value=hoje;$('mes').value=hoje.slice(0,7);
+$('mes').onchange=$('abate').onchange=tela;
+$('deps').onchange=()=>{salvar();tela()};
+toggleLiq();tela();
+</script></body></html>
