@@ -161,11 +161,9 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
   </div>
 </div>
 
-<!-- MODAL RESUMO DO SISTEMA -->
 <div class="modal-overlay" id="modalResumo">
   <div class="modal-box resumo-modal">
     <h3>📘 Resumo do Sistema Inteligente</h3>
-
     <h4>📋 Aba Plantões e Rendas</h4>
     <ul>
       <li>Lançamento de plantões Extra (PIX), Salário CLT e Passagens.</li>
@@ -173,7 +171,6 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
       <li>Controle de repasses a condutores e passagens fora do cálculo.</li>
       <li>Histórico por mês, backup JSON, planilha CSV e PDF.</li>
     </ul>
-
     <h4>🧮 Aba Calculadora Inteligente</h4>
     <ul>
       <li>SLU e MEI: cálculo de DAS, INSS, pró-labore, lucro e reserva.</li>
@@ -183,16 +180,13 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
       <li>IR Global (CLT + Pró-labore) e Modo Sem Faturamento.</li>
       <li>Histórico com edição de reserva e exportação em PDF.</li>
     </ul>
-
     <h4>🏢 MEI x SLU</h4>
     <ul>
       <li><strong>MEI:</strong> não tem pró-labore; paga DAS fixo (~R$ 76–87/mês) e retira lucro isento.</li>
       <li><strong>SLU:</strong> tem pró-labore (11% INSS) e DAS proporcional ao faturamento.</li>
     </ul>
-
     <h4>⚠️ Importante</h4>
     <p>As simulações são aproximadas (tabelas 2026) e não substituem o contador. Valide enquadramento fiscal, distribuição de lucros e obrigações (ex: PGDAS-D) com seu contador.</p>
-
     <button class="close-btn" onclick="fecharResumo()">Fechar</button>
   </div>
 </div>
@@ -423,7 +417,6 @@ function abrirResumo() {
 function fecharResumo() {
   document.getElementById('modalResumo').style.display = 'none';
 }
-// Fecha ao clicar fora
 document.getElementById('modalResumo').addEventListener('click', function(e) {
   if (e.target === this) fecharResumo();
 });
@@ -737,10 +730,11 @@ function calcular() {
   const irrf = prolabore * (irrfAliq / 100);
   const prolaboreLiquido = prolabore - inss - irrf;
 
-  const custoParado = contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas;
+  const totalDespesas = contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas;
+  const custoParado = totalDespesas;
 
-  const custoTotalEmpresa = prolabore + das + contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas + reserva;
-  const lucroDisponivel = faturamento - (prolabore + das + contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas);
+  const custoTotalEmpresa = prolabore + das + totalDespesas + reserva;
+  const lucroDisponivel = faturamento - (prolabore + das + totalDespesas);
   const lucroParaDistribuir = Math.max(0, lucroDisponivel - reserva);
   const totalBolso = semFaturamento ? 0 : (prolaboreLiquido + lucroParaDistribuir);
 
@@ -834,7 +828,8 @@ function salvarMes() {
   const inss = prolaboreEfetivo * (inssAliq / 100);
   const irrf = prolaboreEfetivo * (irrfAliq / 100);
   const prolaboreLiquido = prolaboreEfetivo - inss - irrf;
-  const lucroDisponivel = faturamento - (prolaboreEfetivo + das + contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas);
+  const totalDespesas = contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas;
+  const lucroDisponivel = faturamento - (prolaboreEfetivo + das + totalDespesas);
   const lucro = Math.max(0, lucroDisponivel - reservaEfetiva);
   const bolso = semFaturamento ? 0 : (prolaboreLiquido + lucro);
 
