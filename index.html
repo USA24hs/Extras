@@ -98,14 +98,38 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .toast-icon{font-size:1.2rem;flex-shrink:0}
 .toast.err{border-left-color:#ef4444}
 .toast.err .toast-icon{color:#ef4444}
+.toast.info{border-left-color:#3b82f6}
+.toast.info .toast-icon{color:#3b82f6}
+
+/* MODAL CONFIRMAÇÃO */
+.confirm-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1500;align-items:center;justify-content:center;padding:20px}
+.confirm-box{background:var(--card);border-radius:16px;padding:20px;max-width:360px;width:100%;border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.25);text-align:center}
+.confirm-box h3{margin:0 0 8px;color:var(--acc);font-size:1.1rem}
+.confirm-box p{margin:0 0 18px;font-size:.9rem;color:var(--mute)}
+.confirm-actions{display:flex;gap:10px}
+.confirm-actions button{flex:1;margin:0;padding:11px;font-weight:700;border-radius:9px;border:0}
+.confirm-cancel{background:var(--line);color:var(--ink)}
+.confirm-ok{background:#ef4444;color:#fff}
 
 @media(max-width:420px){.grid-2,.grid-3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
-<!-- CONTAINER DO TOAST -->
+<!-- CONTAINER DE TOASTS -->
 <div class="toast-container" id="toastContainer"></div>
+
+<!-- MODAL DE CONFIRMAÇÃO -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h3 id="confirmTitle">Confirmar</h3>
+    <p id="confirmMsg"></p>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" onclick="fecharConfirm(false)">Cancelar</button>
+      <button class="confirm-ok" onclick="fecharConfirm(true)">Confirmar</button>
+    </div>
+  </div>
+</div>
 
 <main>
 <h1>Plantões e rendas</h1>
@@ -232,7 +256,6 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
       <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Despesas + Taxas + Reserva.</div>
     </div>
 
-    <!-- BLOCO ALÍQUOTA FINAL -->
     <div class="aliq-box">
       <span class="aliq-label">📊 Alíquota Final (Impostos / Faturamento)</span>
       <span class="aliq-valor" id="resAliquotaFinal">0,00%</span>
@@ -282,18 +305,33 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 </div>
 
 <script>
-// ============ TOAST MODERNO ============
+// ============ TOAST E CONFIRM MODERNOS ============
 function showToast(msg, tipo = 'ok') {
   const container = document.getElementById('toastContainer');
   const toast = document.createElement('div');
-  toast.className = 'toast' + (tipo === 'err' ? ' err' : '');
-  toast.innerHTML = `<span class="toast-icon">${tipo === 'err' ? '⚠️' : '✅'}</span><span>${msg}</span>`;
+  toast.className = 'toast' + (tipo === 'err' ? ' err' : tipo === 'info' ? ' info' : '');
+  const icone = tipo === 'err' ? '⚠️' : tipo === 'info' ? 'ℹ️' : '✅';
+  toast.innerHTML = `<span class="toast-icon">${icone}</span><span>${msg}</span>`;
   container.appendChild(toast);
   requestAnimationFrame(() => toast.classList.add('show'));
   setTimeout(() => {
     toast.classList.remove('show');
     setTimeout(() => toast.remove(), 400);
   }, 3000);
+}
+
+let confirmResolver = null;
+function showConfirm(titulo, mensagem) {
+  return new Promise(resolve => {
+    confirmResolver = resolve;
+    document.getElementById('confirmTitle').textContent = titulo;
+    document.getElementById('confirmMsg').textContent = mensagem;
+    document.getElementById('confirmOverlay').style.display = 'flex';
+  });
+}
+function fecharConfirm(resposta) {
+  document.getElementById('confirmOverlay').style.display = 'none';
+  if (confirmResolver) { confirmResolver(resposta); confirmResolver = null; }
 }
 
 // ============ CÓDIGO ORIGINAL (PLANTÕES E RENDAS) ============
@@ -551,7 +589,6 @@ function calcular() {
   const lucroParaDistribuir = Math.max(0, lucroDisponivel - reserva);
   const totalBolso = prolaboreLiquido + lucroParaDistribuir;
 
-  // Alíquota Final: (DAS + INSS + IRRF + Outras Taxas) / Faturamento
   const totalImpostos = das + inss + irrf + outrasTaxas;
   const aliquotaFinal = faturamento > 0 ? (totalImpostos / faturamento) * 100 : 0;
 
@@ -664,18 +701,21 @@ function renderHistorico() {
     </div>
   `).join('');
 }
-function excluirItem(id) {
-  if (!confirm('Excluir este mês do histórico?')) return;
+async function excluirItem(id) {
+  const ok = await showConfirm('Excluir mês', 'Tem certeza que deseja excluir este mês do histórico?');
+  if (!ok) return;
   let hist = getHistorico();
   hist = hist.filter(item => item.id !== id);
   setHistorico(hist);
   renderHistorico();
+  showToast('Mês excluído do histórico.');
 }
-function limparHistorico() {
-  if (confirm('Tem certeza que deseja apagar todo o histórico?')) {
-    localStorage.removeItem('historicoCalculadora');
-    renderHistorico();
-  }
+async function limparHistorico() {
+  const ok = await showConfirm('Limpar histórico', 'Tem certeza que deseja apagar TODO o histórico de reservas?');
+  if (!ok) return;
+  localStorage.removeItem('historicoCalculadora');
+  renderHistorico();
+  showToast('Histórico limpo.');
 }
 function toggleHistorico() {
   const box = document.getElementById('historicoBox');
@@ -714,6 +754,7 @@ function confirmarEdicao() {
   setHistorico(hist);
   fecharModal();
   renderHistorico();
+  showToast('Reserva atualizada!');
 }
 function exportarPDF() {
   const hist = getHistorico();
