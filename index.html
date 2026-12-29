@@ -56,6 +56,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .highlight{background:#dbeafe;padding:14px;border-radius:12px;margin-top:15px;border-left:4px solid var(--acc)}
 @media(prefers-color-scheme:dark){.highlight{background:#172a3a}}
 .highlight .total{font-size:1.4rem;font-weight:800;color:var(--acc);display:block;margin-top:4px}
+.highlight .total-reserva{font-size:.95rem;font-weight:700;color:var(--mil);display:block;margin-top:6px}
 .custo-box{background:#fef2f2;padding:14px;border-radius:12px;margin-top:12px;border-left:4px solid #ef4444}
 @media(prefers-color-scheme:dark){.custo-box{background:#2b1818}}
 .custo-box .total{font-size:1.3rem;font-weight:800;color:#ef4444;display:block;margin-top:4px}
@@ -304,9 +305,11 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
       <span class="aliq-valor" id="resAliquotaFinal">0,00%</span>
     </div>
 
+    <!-- BLOCO TOTAL NO BOLSO COM RESERVA -->
     <div class="highlight">
       <span style="font-size:0.95rem; font-weight:bold;">💰 Total no seu bolso este mês</span>
       <span class="total" id="resTotalBolso">R$ 0,00</span>
+      <span class="total-reserva" id="resReservaBanco">R$ 0,00 Reserva no Banco 🏦</span>
       <span class="tag" id="tagTipo">SLU</span>
     </div>
 
@@ -332,10 +335,11 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 
     <span class="warn">⚠️ Simulação aproximada. Consulte seu contador para enquadramento fiscal, distribuição de lucros e obrigações acessórias.</span>
 
+    <!-- ORDEM DOS BOTÕES: Voltar ANTES de Salvar -->
+    <button class="btn-back" onclick="voltarFormulario()">⬅️ Voltar e alterar valores</button>
     <button class="btn-salvar" onclick="salvarMes()">💾 Salvar este mês no Histórico</button>
     <button class="btn-historico" onclick="toggleHistorico()">📅 Ver Histórico de Reservas</button>
     <button class="btn-pdf" onclick="exportarPDF()">📄 Salvar Histórico em PDF</button>
-    <button class="btn-back" onclick="voltarFormulario()">⬅️ Voltar e alterar valores</button>
 
     <div id="historicoBox" style="display:none; margin-top:20px; border-top:2px solid var(--line); padding-top:15px;">
       <div class="section-title">📅 Histórico de Reservas</div>
@@ -634,7 +638,6 @@ function toggleFields() {
   calcular();
 }
 
-// IR MENSAL PF (tabela 2026 + desconto simplificado)
 function irMensalPF(base, dep) {
   if (base <= 0) return 0;
   const b = base - Math.max(607.2, dep * 189.59);
@@ -683,7 +686,6 @@ function calcular() {
   const totalImpostos = das + inss + irrf + outrasTaxas;
   const aliquotaFinal = faturamento > 0 ? (totalImpostos / faturamento) * 100 : 0;
 
-  // IR GLOBAL (CLT + Pró-labore)
   const baseIR = cltBruto + prolabore;
   const irMensal = irMensalPF(baseIR, cltDeps);
 
@@ -699,10 +701,10 @@ function calcular() {
   document.getElementById('resLucro').innerText = formatBRL(lucroParaDistribuir);
   document.getElementById('resCustoTotal').innerText = formatBRL(custoTotalEmpresa);
   document.getElementById('resTotalBolso').innerText = formatBRL(totalBolso);
+  document.getElementById('resReservaBanco').innerText = '+ ' + formatBRL(reserva) + ' Reserva no Banco 🏦';
   document.getElementById('resAliquotaFinal').innerText = aliquotaFinal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   document.getElementById('tagTipo').innerText = document.getElementById('tipoEmpresa').value;
 
-  // Bloco IR Global
   document.getElementById('resCltBruto').innerText = formatBRL(cltBruto);
   document.getElementById('resProlabIR').innerText = formatBRL(prolabore);
   document.getElementById('resBaseIR').innerText = formatBRL(baseIR);
