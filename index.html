@@ -125,10 +125,8 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 </head>
 <body>
 
-<!-- CONTAINER DE TOASTS -->
 <div class="toast-container" id="toastContainer"></div>
 
-<!-- MODAL DE CONFIRMAÇÃO -->
 <div class="confirm-overlay" id="confirmOverlay">
   <div class="confirm-box">
     <h3 id="confirmTitle">Confirmar</h3>
@@ -143,7 +141,6 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 <main>
 <h1>Plantões e rendas</h1>
 
-<!-- ABAS -->
 <div class="tabs">
   <button class="tab active" onclick="trocarAba('plantao',this)">📋 Plantões e Rendas</button>
   <button class="tab" onclick="trocarAba('calculadora',this)">🧮 Calculadora Inteligente</button>
@@ -228,11 +225,15 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
         <input type="text" id="alimentacao" value="0,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
       </div>
       <div class="form-group">
-        <label>Outras Desp. (R$)</label>
-        <input type="text" id="outrasDespesas" value="300,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
+        <label>Vale Transp. (R$)</label>
+        <input type="text" id="valeTransporte" value="0,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
       </div>
     </div>
     <div class="grid-2">
+      <div class="form-group">
+        <label>Outras Desp. (R$)</label>
+        <input type="text" id="outrasDespesas" value="300,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
+      </div>
       <div class="form-group">
         <label>Res. de Caixa (R$)</label>
         <input type="text" id="reserva" value="1.000,00" inputmode="numeric" oninput="mascaraMoeda(this); travarReservaManual();" onchange="calcular()">
@@ -261,6 +262,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="result-row"><span>(-) INSS sobre Pró-labore</span><strong id="resInss" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) Contador e Taxas</span><strong id="resContador" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) Alimentação</span><strong id="resAlimentacao" style="color:#ef4444;">R$ 0,00</strong></div>
+    <div class="result-row"><span>(-) Vale Transporte</span><strong id="resValeTransporte" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) Outras Despesas</span><strong id="resDespesas" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) Reserva de Caixa</span><strong id="resReserva" style="color:#f59e0b;">R$ 0,00</strong></div>
     <div class="result-row" style="margin-top:8px; font-weight:bold;"><span>Pró-labore Líquido</span><strong id="resProLabLiq" style="color:#10b981;">R$ 0,00</strong></div>
@@ -269,7 +271,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="custo-box">
       <span style="font-size:0.95rem; font-weight:bold;">🏢 Custo Total da Empresa (Saídas)</span>
       <span class="total" id="resCustoTotal">R$ 0,00</span>
-      <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Alimentação + Despesas + Taxas + Reserva.</div>
+      <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Alimentação + Vale Transporte + Despesas + Taxas + Reserva.</div>
     </div>
 
     <div class="aliq-box">
@@ -286,7 +288,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="sem-fat-box" id="semFatBox">
       <span class="sf-title">⚠️ Mês sem faturamento — Custo para manter a empresa parada</span>
       <span class="sf-total" id="resCustoParado">R$ 0,00</span>
-      <div class="sf-note">DAS e INSS zerados. No Simples/SLU é obrigatório enviar o PGDAS-D zerado mensalmente. Custos fixos (contador, alimentação e despesas) continuam.</div>
+      <div class="sf-note">DAS e INSS zerados. No Simples/SLU é obrigatório enviar o PGDAS-D zerado mensalmente. Custos fixos (contador, alimentação, VT e despesas) continuam.</div>
     </div>
 
     <div class="economia-box" id="economiaBox" style="display:none;">
@@ -314,7 +316,6 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 
 <div id="rel"></div>
 
-<!-- MODAL EDIÇÃO RESERVA -->
 <div id="modalEdicao" class="modal-overlay">
   <div class="modal-box">
     <h3>✏️ Editar Reserva</h3>
@@ -327,7 +328,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 </div>
 
 <script>
-// ============ TOAST E CONFIRM MODERNOS ============
+// ============ TOAST E CONFIRM ============
 function showToast(msg, tipo = 'ok') {
   const container = document.getElementById('toastContainer');
   const toast = document.createElement('div');
@@ -356,7 +357,7 @@ function fecharConfirm(resposta) {
   if (confirmResolver) { confirmResolver(resposta); confirmResolver = null; }
 }
 
-// ============ CÓDIGO ORIGINAL (PLANTÕES E RENDAS) ============
+// ============ PLANTÕES E RENDAS (ORIGINAL) ============
 const $=id=>document.getElementById(id),K='rendas-anderson-v5';
 const R=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const F=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -604,12 +605,12 @@ function calcular() {
   const inssAliq = parsePct(document.getElementById('inssAliq').value);
   const contador = parseMoeda(document.getElementById('contador').value);
   const alimentacao = parseMoeda(document.getElementById('alimentacao').value);
+  const valeTransporte = parseMoeda(document.getElementById('valeTransporte').value);
   const outrasDespesas = parseMoeda(document.getElementById('outrasDespesas').value);
   let reserva = parseMoeda(document.getElementById('reserva').value);
   const irrfAliq = parsePct(document.getElementById('irrfAliq').value);
   const outrasTaxas = parseMoeda(document.getElementById('outrasTaxas').value);
 
-  // MODO SEM FATURAMENTO: se faturamento = 0, zera pró-labore e reserva
   const semFaturamento = faturamento <= 0;
   if (semFaturamento) {
     prolabore = 0;
@@ -621,11 +622,10 @@ function calcular() {
   const irrf = prolabore * (irrfAliq / 100);
   const prolaboreLiquido = prolabore - inss - irrf;
 
-  // Custo fixo/despesas que continuam mesmo sem faturamento
-  const custoParado = contador + alimentacao + outrasDespesas + outrasTaxas;
+  const custoParado = contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas;
 
-  const custoTotalEmpresa = prolabore + das + contador + alimentacao + outrasDespesas + outrasTaxas + reserva;
-  const lucroDisponivel = faturamento - (prolabore + das + contador + alimentacao + outrasDespesas + outrasTaxas);
+  const custoTotalEmpresa = prolabore + das + contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas + reserva;
+  const lucroDisponivel = faturamento - (prolabore + das + contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas);
   const lucroParaDistribuir = Math.max(0, lucroDisponivel - reserva);
   const totalBolso = semFaturamento ? 0 : (prolaboreLiquido + lucroParaDistribuir);
 
@@ -637,6 +637,7 @@ function calcular() {
   document.getElementById('resInss').innerText = formatBRL(inss + irrf);
   document.getElementById('resContador').innerText = formatBRL(contador + outrasTaxas);
   document.getElementById('resAlimentacao').innerText = formatBRL(alimentacao);
+  document.getElementById('resValeTransporte').innerText = formatBRL(valeTransporte);
   document.getElementById('resDespesas').innerText = formatBRL(outrasDespesas);
   document.getElementById('resReserva').innerText = formatBRL(reserva);
   document.getElementById('resProLabLiq').innerText = formatBRL(prolaboreLiquido);
@@ -646,7 +647,6 @@ function calcular() {
   document.getElementById('resAliquotaFinal').innerText = aliquotaFinal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   document.getElementById('tagTipo').innerText = document.getElementById('tipoEmpresa').value;
 
-  // Bloco sem faturamento
   const semFatBox = document.getElementById('semFatBox');
   if (semFaturamento) {
     semFatBox.style.display = 'block';
@@ -655,7 +655,6 @@ function calcular() {
     semFatBox.style.display = 'none';
   }
 
-  // Economia (só quando há faturamento e otimização ativa)
   const economiaBox = document.getElementById('economiaBox');
   if (!semFaturamento && modoOtimizado && document.getElementById('tipoEmpresa').value !== 'MEI') {
     economiaBox.style.display = 'block';
@@ -679,7 +678,7 @@ function voltarFormulario() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// Histórico de Reservas da Calculadora
+// Histórico
 function getHistorico() {
   const raw = localStorage.getItem('historicoCalculadora');
   return raw ? JSON.parse(raw) : [];
@@ -695,6 +694,7 @@ function salvarMes() {
   const inssAliq = parsePct(document.getElementById('inssAliq').value);
   const contador = parseMoeda(document.getElementById('contador').value);
   const alimentacao = parseMoeda(document.getElementById('alimentacao').value);
+  const valeTransporte = parseMoeda(document.getElementById('valeTransporte').value);
   const outrasDespesas = parseMoeda(document.getElementById('outrasDespesas').value);
   const irrfAliq = parsePct(document.getElementById('irrfAliq').value);
   const outrasTaxas = parseMoeda(document.getElementById('outrasTaxas').value);
@@ -707,7 +707,7 @@ function salvarMes() {
   const inss = prolaboreEfetivo * (inssAliq / 100);
   const irrf = prolaboreEfetivo * (irrfAliq / 100);
   const prolaboreLiquido = prolaboreEfetivo - inss - irrf;
-  const lucroDisponivel = faturamento - (prolaboreEfetivo + das + contador + alimentacao + outrasDespesas + outrasTaxas);
+  const lucroDisponivel = faturamento - (prolaboreEfetivo + das + contador + alimentacao + valeTransporte + outrasDespesas + outrasTaxas);
   const lucro = Math.max(0, lucroDisponivel - reservaEfetiva);
   const bolso = semFaturamento ? 0 : (prolaboreLiquido + lucro);
 
@@ -842,8 +842,8 @@ function exportarPDF() {
   janela.document.close();
 }
 
-// ============ INICIALIZAÇÃO DA CALCULADORA ============
-document.querySelectorAll('input[id="faturamento"], input[id="prolabore"], input[id="contador"], input[id="alimentacao"], input[id="outrasDespesas"], input[id="reserva"], input[id="outrasTaxas"], input[id="editReserva"]').forEach(el => {
+// ============ INICIALIZAÇÃO ============
+document.querySelectorAll('input[id="faturamento"], input[id="prolabore"], input[id="contador"], input[id="alimentacao"], input[id="valeTransporte"], input[id="outrasDespesas"], input[id="reserva"], input[id="outrasTaxas"], input[id="editReserva"]').forEach(el => {
   mascaraMoeda(el);
 });
 sugerirProlabore();
