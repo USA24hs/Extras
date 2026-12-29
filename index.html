@@ -73,6 +73,17 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .aliq-box .aliq-valor{font-size:1.25rem;font-weight:800;color:#0369a1}
 @media(prefers-color-scheme:dark){.aliq-box .aliq-valor{color:#38bdf8}}
 
+/* BLOCO IR GLOBAL */
+.ir-global-box{background:#f5f3ff;padding:12px;border-radius:10px;margin-top:12px;border-left:4px solid #7c3aed;font-size:.85rem;color:#4c1d95}
+@media(prefers-color-scheme:dark){.ir-global-box{background:#1e1533;color:#ddd6fe;border-left-color:#a78bfa}}
+.ir-global-box .ir-title{font-weight:bold;font-size:.9rem;margin-bottom:6px;color:#5b21b6}
+@media(prefers-color-scheme:dark){.ir-global-box .ir-title{color:#c4b5fd}}
+.ir-global-box .ir-row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #d8b4fe;gap:10px}
+.ir-global-box .ir-row:last-child{border-bottom:none}
+.ir-global-box .ir-row strong{white-space:nowrap}
+.ir-global-box .ir-total{font-size:1.05rem;font-weight:800;color:#6d28d9;margin-top:6px;display:block}
+@media(prefers-color-scheme:dark){.ir-global-box .ir-total{color:#c4b5fd}}
+
 /* MODO SEM FATURAMENTO */
 .sem-fat-box{background:#fff7ed;padding:14px;border-radius:12px;margin-top:12px;border-left:4px solid #f97316;display:none}
 @media(prefers-color-scheme:dark){.sem-fat-box{background:#2b1e10;border-left-color:#fb923c}}
@@ -251,6 +262,20 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
         <input type="text" id="outrasTaxas" value="0,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
       </div>
     </div>
+
+    <div class="section-title">🧾 IR Pessoa Física (CLT de outra empresa)</div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Salário CLT Bruto (R$)</label>
+        <input type="text" id="cltBruto" value="0,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
+      </div>
+      <div class="form-group">
+        <label>Dependentes (IR)</label>
+        <input type="number" id="cltDeps" value="0" min="0" max="20" oninput="calcular()">
+      </div>
+    </div>
+    <p style="font-size:.8rem;color:var(--mute);margin:0 0 8px;">Preencha o salário CLT da outra empresa para estimar o IR global (CLT + Pró-labore).</p>
+
     <button onclick="mostrarResultado()">Calcular Agora</button>
     <button class="btn-historico" onclick="toggleHistorico()">📅 Ver Histórico de Reservas</button>
   </div>
@@ -271,7 +296,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="custo-box">
       <span style="font-size:0.95rem; font-weight:bold;">🏢 Custo Total da Empresa (Saídas)</span>
       <span class="total" id="resCustoTotal">R$ 0,00</span>
-      <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Alimentação + Vale Transporte + Despesas + Taxas + Reserva.</div>
+      <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Alimentação + VT + Despesas + Taxas + Reserva.</div>
     </div>
 
     <div class="aliq-box">
@@ -283,6 +308,16 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
       <span style="font-size:0.95rem; font-weight:bold;">💰 Total no seu bolso este mês</span>
       <span class="total" id="resTotalBolso">R$ 0,00</span>
       <span class="tag" id="tagTipo">SLU</span>
+    </div>
+
+    <!-- BLOCO IR GLOBAL -->
+    <div class="ir-global-box">
+      <div class="ir-title">🧾 Base do IR Pessoa Física (CLT + Pró-labore)</div>
+      <div class="ir-row"><span>Salário CLT bruto</span><strong id="resCltBruto">R$ 0,00</strong></div>
+      <div class="ir-row"><span>(+) Pró-labore bruto SLU</span><strong id="resProlabIR">R$ 0,00</strong></div>
+      <div class="ir-row"><span>Base total tributável</span><strong id="resBaseIR">R$ 0,00</strong></div>
+      <div class="ir-row"><span>IR mensal estimado</span><strong id="resIRMensal" style="color:#dc2626;">R$ 0,00</strong></div>
+      <span class="ir-total">Reservar por mês para IR: <span id="resIRReserva">R$ 0,00</span></span>
     </div>
 
     <div class="sem-fat-box" id="semFatBox">
@@ -598,6 +633,20 @@ function toggleFields() {
   sugerirReserva();
   calcular();
 }
+
+// IR MENSAL PF (tabela 2026 + desconto simplificado)
+function irMensalPF(base, dep) {
+  if (base <= 0) return 0;
+  const b = base - Math.max(607.2, dep * 189.59);
+  const [a, d] = b <= 2428.8 ? [0, 0] :
+                  b <= 2826.65 ? [.075, 182.16] :
+                  b <= 3751.05 ? [.15, 394.16] :
+                  b <= 4664.68 ? [.225, 675.49] : [.275, 908.73];
+  const ir = Math.max(0, b * a - d);
+  const red = base <= 5000 ? 312.89 : base <= 7350 ? 978.62 - .133145 * base : 0;
+  return Math.max(0, ir - red);
+}
+
 function calcular() {
   const faturamento = parseMoeda(document.getElementById('faturamento').value);
   const aliquota = parsePct(document.getElementById('aliquota').value);
@@ -610,6 +659,8 @@ function calcular() {
   let reserva = parseMoeda(document.getElementById('reserva').value);
   const irrfAliq = parsePct(document.getElementById('irrfAliq').value);
   const outrasTaxas = parseMoeda(document.getElementById('outrasTaxas').value);
+  const cltBruto = parseMoeda(document.getElementById('cltBruto').value);
+  const cltDeps = parseInt(document.getElementById('cltDeps').value) || 0;
 
   const semFaturamento = faturamento <= 0;
   if (semFaturamento) {
@@ -632,6 +683,10 @@ function calcular() {
   const totalImpostos = das + inss + irrf + outrasTaxas;
   const aliquotaFinal = faturamento > 0 ? (totalImpostos / faturamento) * 100 : 0;
 
+  // IR GLOBAL (CLT + Pró-labore)
+  const baseIR = cltBruto + prolabore;
+  const irMensal = irMensalPF(baseIR, cltDeps);
+
   document.getElementById('resFat').innerText = formatBRL(faturamento);
   document.getElementById('resDas').innerText = formatBRL(das);
   document.getElementById('resInss').innerText = formatBRL(inss + irrf);
@@ -646,6 +701,13 @@ function calcular() {
   document.getElementById('resTotalBolso').innerText = formatBRL(totalBolso);
   document.getElementById('resAliquotaFinal').innerText = aliquotaFinal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   document.getElementById('tagTipo').innerText = document.getElementById('tipoEmpresa').value;
+
+  // Bloco IR Global
+  document.getElementById('resCltBruto').innerText = formatBRL(cltBruto);
+  document.getElementById('resProlabIR').innerText = formatBRL(prolabore);
+  document.getElementById('resBaseIR').innerText = formatBRL(baseIR);
+  document.getElementById('resIRMensal').innerText = formatBRL(irMensal);
+  document.getElementById('resIRReserva').innerText = formatBRL(irMensal);
 
   const semFatBox = document.getElementById('semFatBox');
   if (semFaturamento) {
@@ -843,7 +905,7 @@ function exportarPDF() {
 }
 
 // ============ INICIALIZAÇÃO ============
-document.querySelectorAll('input[id="faturamento"], input[id="prolabore"], input[id="contador"], input[id="alimentacao"], input[id="valeTransporte"], input[id="outrasDespesas"], input[id="reserva"], input[id="outrasTaxas"], input[id="editReserva"]').forEach(el => {
+document.querySelectorAll('input[id="faturamento"], input[id="prolabore"], input[id="contador"], input[id="alimentacao"], input[id="valeTransporte"], input[id="outrasDespesas"], input[id="reserva"], input[id="outrasTaxas"], input[id="cltBruto"], input[id="editReserva"]').forEach(el => {
   mascaraMoeda(el);
 });
 sugerirProlabore();
