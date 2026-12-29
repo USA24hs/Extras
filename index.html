@@ -73,6 +73,15 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .aliq-box .aliq-valor{font-size:1.25rem;font-weight:800;color:#0369a1}
 @media(prefers-color-scheme:dark){.aliq-box .aliq-valor{color:#38bdf8}}
 
+/* MODO SEM FATURAMENTO */
+.sem-fat-box{background:#fff7ed;padding:14px;border-radius:12px;margin-top:12px;border-left:4px solid #f97316;display:none}
+@media(prefers-color-scheme:dark){.sem-fat-box{background:#2b1e10;border-left-color:#fb923c}}
+.sem-fat-box .sf-title{font-size:.95rem;font-weight:bold;color:#9a3412}
+@media(prefers-color-scheme:dark){.sem-fat-box .sf-title{color:#fdba74}}
+.sem-fat-box .sf-total{font-size:1.4rem;font-weight:800;color:#ea580c;display:block;margin-top:4px}
+.sem-fat-box .sf-note{font-size:.78rem;color:#7c2d12;margin-top:6px}
+@media(prefers-color-scheme:dark){.sem-fat-box .sf-note{color:#fed7aa}}
+
 /* HISTÓRICO CALCULADORA */
 .hist-item{background:var(--card);border-radius:10px;padding:10px;margin-bottom:8px;font-size:.82rem;border-left:3px solid var(--acc);position:relative;border:1px solid var(--line)}
 .hist-item .hist-actions{position:absolute;top:6px;right:6px;display:flex;gap:4px}
@@ -215,9 +224,15 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
         <input type="text" id="contador" value="300,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
       </div>
       <div class="form-group">
+        <label>Alimentação (R$)</label>
+        <input type="text" id="alimentacao" value="0,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
+      </div>
+      <div class="form-group">
         <label>Outras Desp. (R$)</label>
         <input type="text" id="outrasDespesas" value="300,00" inputmode="numeric" oninput="mascaraMoeda(this)" onchange="calcular()">
       </div>
+    </div>
+    <div class="grid-2">
       <div class="form-group">
         <label>Res. de Caixa (R$)</label>
         <input type="text" id="reserva" value="1.000,00" inputmode="numeric" oninput="mascaraMoeda(this); travarReservaManual();" onchange="calcular()">
@@ -245,6 +260,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="result-row"><span>(-) DAS / Simples Nacional</span><strong id="resDas" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) INSS sobre Pró-labore</span><strong id="resInss" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) Contador e Taxas</span><strong id="resContador" style="color:#ef4444;">R$ 0,00</strong></div>
+    <div class="result-row"><span>(-) Alimentação</span><strong id="resAlimentacao" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) Outras Despesas</span><strong id="resDespesas" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) Reserva de Caixa</span><strong id="resReserva" style="color:#f59e0b;">R$ 0,00</strong></div>
     <div class="result-row" style="margin-top:8px; font-weight:bold;"><span>Pró-labore Líquido</span><strong id="resProLabLiq" style="color:#10b981;">R$ 0,00</strong></div>
@@ -253,7 +269,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="custo-box">
       <span style="font-size:0.95rem; font-weight:bold;">🏢 Custo Total da Empresa (Saídas)</span>
       <span class="total" id="resCustoTotal">R$ 0,00</span>
-      <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Despesas + Taxas + Reserva.</div>
+      <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Alimentação + Despesas + Taxas + Reserva.</div>
     </div>
 
     <div class="aliq-box">
@@ -265,6 +281,12 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
       <span style="font-size:0.95rem; font-weight:bold;">💰 Total no seu bolso este mês</span>
       <span class="total" id="resTotalBolso">R$ 0,00</span>
       <span class="tag" id="tagTipo">SLU</span>
+    </div>
+
+    <div class="sem-fat-box" id="semFatBox">
+      <span class="sf-title">⚠️ Mês sem faturamento — Custo para manter a empresa parada</span>
+      <span class="sf-total" id="resCustoParado">R$ 0,00</span>
+      <div class="sf-note">DAS e INSS zerados. No Simples/SLU é obrigatório enviar o PGDAS-D zerado mensalmente. Custos fixos (contador, alimentação e despesas) continuam.</div>
     </div>
 
     <div class="economia-box" id="economiaBox" style="display:none;">
@@ -518,7 +540,10 @@ function otimizarTudo() {
 function sugerirProlabore() {
   if (manualProlabore) return;
   const faturamento = parseMoeda(document.getElementById('faturamento').value);
-  if (faturamento <= 0) return;
+  if (faturamento <= 0) {
+    document.getElementById('prolabore').value = '0,00';
+    return;
+  }
   let sugestao = faturamento * FATOR_R;
   if (sugestao < PISO_LEGAL) sugestao = PISO_LEGAL;
   if (sugestao > TETO_ISENCAO_IR) sugestao = TETO_ISENCAO_IR;
@@ -539,7 +564,10 @@ function destravarReservaAuto() {
 function sugerirReserva() {
   if (manualReserva) return;
   const faturamento = parseMoeda(document.getElementById('faturamento').value);
-  if (faturamento <= 0) return;
+  if (faturamento <= 0) {
+    document.getElementById('reserva').value = '0,00';
+    return;
+  }
   let sugestao = faturamento * RESERVA_IDEAL_PCT;
   document.getElementById('reserva').value = sugestao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   calcular();
@@ -572,22 +600,34 @@ function toggleFields() {
 function calcular() {
   const faturamento = parseMoeda(document.getElementById('faturamento').value);
   const aliquota = parsePct(document.getElementById('aliquota').value);
-  const prolabore = parseMoeda(document.getElementById('prolabore').value);
+  let prolabore = parseMoeda(document.getElementById('prolabore').value);
   const inssAliq = parsePct(document.getElementById('inssAliq').value);
   const contador = parseMoeda(document.getElementById('contador').value);
+  const alimentacao = parseMoeda(document.getElementById('alimentacao').value);
   const outrasDespesas = parseMoeda(document.getElementById('outrasDespesas').value);
-  const reserva = parseMoeda(document.getElementById('reserva').value);
+  let reserva = parseMoeda(document.getElementById('reserva').value);
   const irrfAliq = parsePct(document.getElementById('irrfAliq').value);
   const outrasTaxas = parseMoeda(document.getElementById('outrasTaxas').value);
 
-  const das = faturamento * (aliquota / 100);
+  // MODO SEM FATURAMENTO: se faturamento = 0, zera pró-labore e reserva
+  const semFaturamento = faturamento <= 0;
+  if (semFaturamento) {
+    prolabore = 0;
+    reserva = 0;
+  }
+
+  const das = semFaturamento ? 0 : faturamento * (aliquota / 100);
   const inss = prolabore * (inssAliq / 100);
   const irrf = prolabore * (irrfAliq / 100);
   const prolaboreLiquido = prolabore - inss - irrf;
-  const custoTotalEmpresa = prolabore + das + contador + outrasDespesas + outrasTaxas + reserva;
-  const lucroDisponivel = faturamento - (prolabore + das + contador + outrasDespesas + outrasTaxas);
+
+  // Custo fixo/despesas que continuam mesmo sem faturamento
+  const custoParado = contador + alimentacao + outrasDespesas + outrasTaxas;
+
+  const custoTotalEmpresa = prolabore + das + contador + alimentacao + outrasDespesas + outrasTaxas + reserva;
+  const lucroDisponivel = faturamento - (prolabore + das + contador + alimentacao + outrasDespesas + outrasTaxas);
   const lucroParaDistribuir = Math.max(0, lucroDisponivel - reserva);
-  const totalBolso = prolaboreLiquido + lucroParaDistribuir;
+  const totalBolso = semFaturamento ? 0 : (prolaboreLiquido + lucroParaDistribuir);
 
   const totalImpostos = das + inss + irrf + outrasTaxas;
   const aliquotaFinal = faturamento > 0 ? (totalImpostos / faturamento) * 100 : 0;
@@ -596,6 +636,7 @@ function calcular() {
   document.getElementById('resDas').innerText = formatBRL(das);
   document.getElementById('resInss').innerText = formatBRL(inss + irrf);
   document.getElementById('resContador').innerText = formatBRL(contador + outrasTaxas);
+  document.getElementById('resAlimentacao').innerText = formatBRL(alimentacao);
   document.getElementById('resDespesas').innerText = formatBRL(outrasDespesas);
   document.getElementById('resReserva').innerText = formatBRL(reserva);
   document.getElementById('resProLabLiq').innerText = formatBRL(prolaboreLiquido);
@@ -605,8 +646,18 @@ function calcular() {
   document.getElementById('resAliquotaFinal').innerText = aliquotaFinal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   document.getElementById('tagTipo').innerText = document.getElementById('tipoEmpresa').value;
 
+  // Bloco sem faturamento
+  const semFatBox = document.getElementById('semFatBox');
+  if (semFaturamento) {
+    semFatBox.style.display = 'block';
+    document.getElementById('resCustoParado').innerText = formatBRL(custoParado);
+  } else {
+    semFatBox.style.display = 'none';
+  }
+
+  // Economia (só quando há faturamento e otimização ativa)
   const economiaBox = document.getElementById('economiaBox');
-  if (modoOtimizado && document.getElementById('tipoEmpresa').value !== 'MEI') {
+  if (!semFaturamento && modoOtimizado && document.getElementById('tipoEmpresa').value !== 'MEI') {
     economiaBox.style.display = 'block';
     document.getElementById('resProlabOtim').innerText = formatBRL(prolabore);
     const inssCenarioAlto = 5000 * (inssAliq / 100);
@@ -643,23 +694,28 @@ function salvarMes() {
   const aliquota = parsePct(document.getElementById('aliquota').value);
   const inssAliq = parsePct(document.getElementById('inssAliq').value);
   const contador = parseMoeda(document.getElementById('contador').value);
+  const alimentacao = parseMoeda(document.getElementById('alimentacao').value);
   const outrasDespesas = parseMoeda(document.getElementById('outrasDespesas').value);
   const irrfAliq = parsePct(document.getElementById('irrfAliq').value);
   const outrasTaxas = parseMoeda(document.getElementById('outrasTaxas').value);
 
-  const das = faturamento * (aliquota / 100);
-  const inss = prolabore * (inssAliq / 100);
-  const irrf = prolabore * (irrfAliq / 100);
-  const prolaboreLiquido = prolabore - inss - irrf;
-  const lucroDisponivel = faturamento - (prolabore + das + contador + outrasDespesas + outrasTaxas);
-  const lucro = Math.max(0, lucroDisponivel - reserva);
-  const bolso = prolaboreLiquido + lucro;
+  const semFaturamento = faturamento <= 0;
+  const prolaboreEfetivo = semFaturamento ? 0 : prolabore;
+  const reservaEfetiva = semFaturamento ? 0 : reserva;
+
+  const das = semFaturamento ? 0 : faturamento * (aliquota / 100);
+  const inss = prolaboreEfetivo * (inssAliq / 100);
+  const irrf = prolaboreEfetivo * (irrfAliq / 100);
+  const prolaboreLiquido = prolaboreEfetivo - inss - irrf;
+  const lucroDisponivel = faturamento - (prolaboreEfetivo + das + contador + alimentacao + outrasDespesas + outrasTaxas);
+  const lucro = Math.max(0, lucroDisponivel - reservaEfetiva);
+  const bolso = semFaturamento ? 0 : (prolaboreLiquido + lucro);
 
   const agora = new Date();
   const mesAno = agora.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
   const reservaIdeal = faturamento * RESERVA_IDEAL_PCT;
 
-  const registro = { id: Date.now(), mesAno, faturamento, prolabore, reserva, reservaIdeal, lucro, bolso };
+  const registro = { id: Date.now(), mesAno, faturamento, prolabore: prolaboreEfetivo, reserva: reservaEfetiva, reservaIdeal, lucro, bolso };
   const hist = getHistorico();
   hist.unshift(registro);
   setHistorico(hist);
@@ -787,7 +843,7 @@ function exportarPDF() {
 }
 
 // ============ INICIALIZAÇÃO DA CALCULADORA ============
-document.querySelectorAll('input[id="faturamento"], input[id="prolabore"], input[id="contador"], input[id="outrasDespesas"], input[id="reserva"], input[id="outrasTaxas"], input[id="editReserva"]').forEach(el => {
+document.querySelectorAll('input[id="faturamento"], input[id="prolabore"], input[id="contador"], input[id="alimentacao"], input[id="outrasDespesas"], input[id="reserva"], input[id="outrasTaxas"], input[id="editReserva"]').forEach(el => {
   mascaraMoeda(el);
 });
 sugerirProlabore();
