@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Controle de plantões e rendas</title>
+<title>Sistema Inteligente</title>
 <style>
 :root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#14252f;--mute:#546974;--line:#cfdae0;--acc:#b3261e;--onacc:#fff;--mil:#4b5320}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a21;--card:#182730;--ink:#e8f0f3;--mute:#9fb3bd;--line:#31444f;--acc:#ff8a80;--onacc:#2b0503;--mil:#b5bd6e}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
 main{max-width:640px;margin:auto;padding:14px}
-h1{font-size:1.4rem;border-left:8px solid var(--acc);padding-left:10px}
+.header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+h1{font-size:1.4rem;border-left:8px solid var(--acc);padding-left:10px;margin:0}
+.info-btn{width:auto;background:var(--card);border:1px solid var(--line);border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;cursor:pointer;padding:0;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.info-btn:hover{background:var(--line)}
 h2{font-size:1.1rem;margin-top:26px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -112,6 +115,14 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .modal-box h3{margin-top:0;color:var(--acc)}
 .modal-box input{margin-bottom:10px}
 
+/* MODAL RESUMO DO SISTEMA */
+.resumo-modal{max-width:520px;max-height:85vh;overflow-y:auto}
+.resumo-modal h3{margin-top:0;color:var(--acc);font-size:1.1rem;border-bottom:2px solid var(--line);padding-bottom:6px}
+.resumo-modal h4{margin:12px 0 4px;font-size:.95rem;color:var(--acc)}
+.resumo-modal p, .resumo-modal li{font-size:.85rem;line-height:1.45;margin:4px 0}
+.resumo-modal ul{padding-left:18px;margin:4px 0}
+.resumo-modal .close-btn{margin-top:14px;background:var(--line);color:var(--ink);border:0;font-weight:700}
+
 /* TOAST MODERNO */
 .toast-container{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2000;width:calc(100% - 32px);max-width:420px;pointer-events:none}
 .toast{background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid #10b981;border-radius:12px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.15);display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:600;opacity:0;transform:translateY(-20px);transition:all .35s cubic-bezier(.4,0,.2,1);pointer-events:auto}
@@ -150,8 +161,47 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
   </div>
 </div>
 
+<!-- MODAL RESUMO DO SISTEMA -->
+<div class="modal-overlay" id="modalResumo">
+  <div class="modal-box resumo-modal">
+    <h3>📘 Resumo do Sistema Inteligente</h3>
+
+    <h4>📋 Aba Plantões e Rendas</h4>
+    <ul>
+      <li>Lançamento de plantões Extra (PIX), Salário CLT e Passagens.</li>
+      <li>Resumo mensal com projeção de IR (anual e mensal) e carnê-leão.</li>
+      <li>Controle de repasses a condutores e passagens fora do cálculo.</li>
+      <li>Histórico por mês, backup JSON, planilha CSV e PDF.</li>
+    </ul>
+
+    <h4>🧮 Aba Calculadora Inteligente</h4>
+    <ul>
+      <li>SLU e MEI: cálculo de DAS, INSS, pró-labore, lucro e reserva.</li>
+      <li>Pró-labore automático (28% Fator R) e Reserva automática (10%).</li>
+      <li>Otimização de impostos (paga menos INSS mantendo o Anexo III).</li>
+      <li>Alíquota Final, Custo Total da Empresa e Total no Bolso.</li>
+      <li>IR Global (CLT + Pró-labore) e Modo Sem Faturamento.</li>
+      <li>Histórico com edição de reserva e exportação em PDF.</li>
+    </ul>
+
+    <h4>🏢 MEI x SLU</h4>
+    <ul>
+      <li><strong>MEI:</strong> não tem pró-labore; paga DAS fixo (~R$ 76–87/mês) e retira lucro isento.</li>
+      <li><strong>SLU:</strong> tem pró-labore (11% INSS) e DAS proporcional ao faturamento.</li>
+    </ul>
+
+    <h4>⚠️ Importante</h4>
+    <p>As simulações são aproximadas (tabelas 2026) e não substituem o contador. Valide enquadramento fiscal, distribuição de lucros e obrigações (ex: PGDAS-D) com seu contador.</p>
+
+    <button class="close-btn" onclick="fecharResumo()">Fechar</button>
+  </div>
+</div>
+
 <main>
-<h1>Plantões e rendas</h1>
+<div class="header-row">
+  <h1>Sistema Inteligente</h1>
+  <button class="info-btn" onclick="abrirResumo()" title="Resumo do Sistema" aria-label="Resumo do Sistema">ℹ️</button>
+</div>
 
 <div class="tabs">
   <button class="tab active" onclick="trocarAba('plantao',this)">📋 Plantões e Rendas</button>
@@ -335,7 +385,6 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 
     <span class="warn">⚠️ Simulação aproximada. Consulte seu contador para enquadramento fiscal, distribuição de lucros e obrigações acessórias.</span>
 
-    <!-- ORDEM DOS BOTÕES: Voltar ANTES de Salvar -->
     <button class="btn-back" onclick="voltarFormulario()">⬅️ Voltar e alterar valores</button>
     <button class="btn-salvar" onclick="salvarMes()">💾 Salvar este mês no Histórico</button>
     <button class="btn-historico" onclick="toggleHistorico()">📅 Ver Histórico de Reservas</button>
@@ -367,6 +416,18 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 </div>
 
 <script>
+// ============ MODAL RESUMO DO SISTEMA ============
+function abrirResumo() {
+  document.getElementById('modalResumo').style.display = 'flex';
+}
+function fecharResumo() {
+  document.getElementById('modalResumo').style.display = 'none';
+}
+// Fecha ao clicar fora
+document.getElementById('modalResumo').addEventListener('click', function(e) {
+  if (e.target === this) fecharResumo();
+});
+
 // ============ TOAST E CONFIRM ============
 function showToast(msg, tipo = 'ok') {
   const container = document.getElementById('toastContainer');
