@@ -330,10 +330,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="result-row"><span>Faturamento Bruto</span><strong id="resFat">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) DAS / Simples Nacional</span><strong id="resDas" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) INSS sobre Pró-labore</span><strong id="resInss" style="color:#ef4444;">R$ 0,00</strong></div>
-    <div class="result-row"><span>(-) Contador e Taxas</span><strong id="resContador" style="color:#ef4444;">R$ 0,00</strong></div>
-    <div class="result-row"><span>(-) Alimentação</span><strong id="resAlimentacao" style="color:#ef4444;">R$ 0,00</strong></div>
-    <div class="result-row"><span>(-) Vale Transporte</span><strong id="resValeTransporte" style="color:#ef4444;">R$ 0,00</strong></div>
-    <div class="result-row"><span>(-) Outras Despesas</span><strong id="resDespesas" style="color:#ef4444;">R$ 0,00</strong></div>
+    <div class="result-row"><span>(-) Total de Despesas</span><strong id="resTotalDespesas" style="color:#ef4444;">R$ 0,00</strong></div>
     <div class="result-row"><span>(-) Reserva de Caixa</span><strong id="resReserva" style="color:#f59e0b;">R$ 0,00</strong></div>
     <div class="result-row" style="margin-top:8px; font-weight:bold;"><span>Pró-labore Líquido</span><strong id="resProLabLiq" style="color:#10b981;">R$ 0,00</strong></div>
     <div class="result-row" style="font-weight:bold;"><span>Lucro Distribuído (Sem IR)</span><strong id="resLucro" style="color:#10b981;">R$ 0,00</strong></div>
@@ -341,7 +338,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="custo-box">
       <span style="font-size:0.95rem; font-weight:bold;">🏢 Custo Total da Empresa (Saídas)</span>
       <span class="total" id="resCustoTotal">R$ 0,00</span>
-      <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Alimentação + VT + Despesas + Taxas + Reserva.</div>
+      <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Total de Despesas + Reserva.</div>
     </div>
 
     <div class="aliq-box">
@@ -411,15 +408,9 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 
 <script>
 // ============ MODAL RESUMO DO SISTEMA ============
-function abrirResumo() {
-  document.getElementById('modalResumo').style.display = 'flex';
-}
-function fecharResumo() {
-  document.getElementById('modalResumo').style.display = 'none';
-}
-document.getElementById('modalResumo').addEventListener('click', function(e) {
-  if (e.target === this) fecharResumo();
-});
+function abrirResumo() { document.getElementById('modalResumo').style.display = 'flex'; }
+function fecharResumo() { document.getElementById('modalResumo').style.display = 'none'; }
+document.getElementById('modalResumo').addEventListener('click', function(e) { if (e.target === this) fecharResumo(); });
 
 // ============ TOAST E CONFIRM ============
 function showToast(msg, tipo = 'ok') {
@@ -430,12 +421,8 @@ function showToast(msg, tipo = 'ok') {
   toast.innerHTML = `<span class="toast-icon">${icone}</span><span>${msg}</span>`;
   container.appendChild(toast);
   requestAnimationFrame(() => toast.classList.add('show'));
-  setTimeout(() => {
-    toast.classList.remove('show');
-    setTimeout(() => toast.remove(), 400);
-  }, 3000);
+  setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 3000);
 }
-
 let confirmResolver = null;
 function showConfirm(titulo, mensagem) {
   return new Promise(resolve => {
@@ -450,7 +437,7 @@ function fecharConfirm(resposta) {
   if (confirmResolver) { confirmResolver(resposta); confirmResolver = null; }
 }
 
-// ============ PLANTÕES E RENDAS (ORIGINAL) ============
+// ============ PLANTÕES E RENDAS ============
 const $=id=>document.getElementById(id),K='rendas-anderson-v5';
 const R=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const F=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -634,10 +621,7 @@ function otimizarTudo() {
 function sugerirProlabore() {
   if (manualProlabore) return;
   const faturamento = parseMoeda(document.getElementById('faturamento').value);
-  if (faturamento <= 0) {
-    document.getElementById('prolabore').value = '0,00';
-    return;
-  }
+  if (faturamento <= 0) { document.getElementById('prolabore').value = '0,00'; return; }
   let sugestao = faturamento * FATOR_R;
   if (sugestao < PISO_LEGAL) sugestao = PISO_LEGAL;
   if (sugestao > TETO_ISENCAO_IR) sugestao = TETO_ISENCAO_IR;
@@ -658,10 +642,7 @@ function destravarReservaAuto() {
 function sugerirReserva() {
   if (manualReserva) return;
   const faturamento = parseMoeda(document.getElementById('faturamento').value);
-  if (faturamento <= 0) {
-    document.getElementById('reserva').value = '0,00';
-    return;
-  }
+  if (faturamento <= 0) { document.getElementById('reserva').value = '0,00'; return; }
   let sugestao = faturamento * RESERVA_IDEAL_PCT;
   document.getElementById('reserva').value = sugestao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   calcular();
@@ -747,10 +728,7 @@ function calcular() {
   document.getElementById('resFat').innerText = formatBRL(faturamento);
   document.getElementById('resDas').innerText = formatBRL(das);
   document.getElementById('resInss').innerText = formatBRL(inss + irrf);
-  document.getElementById('resContador').innerText = formatBRL(contador + outrasTaxas);
-  document.getElementById('resAlimentacao').innerText = formatBRL(alimentacao);
-  document.getElementById('resValeTransporte').innerText = formatBRL(valeTransporte);
-  document.getElementById('resDespesas').innerText = formatBRL(outrasDespesas);
+  document.getElementById('resTotalDespesas').innerText = formatBRL(totalDespesas);
   document.getElementById('resReserva').innerText = formatBRL(reserva);
   document.getElementById('resProLabLiq').innerText = formatBRL(prolaboreLiquido);
   document.getElementById('resLucro').innerText = formatBRL(lucroParaDistribuir);
