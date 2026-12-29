@@ -41,14 +41,14 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .section-title{font-size:.9rem;font-weight:700;color:var(--acc);border-bottom:2px solid var(--line);padding-bottom:4px;margin:16px 0 10px}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.btn-back{background:var(--line);color:var(--ink);margin-top:15px}
-.btn-back:hover{filter:brightness(.95)}
-.btn-auto{background:#10b981;color:#fff;padding:8px;font-size:.8rem;margin-top:4px;display:none}
-.btn-otimizar{background:#f59e0b;color:#fff;font-size:.9rem;margin-top:4px}
-.btn-salvar{background:#0ea5e9;color:#fff;margin-top:10px}
-.btn-historico{background:#8b5cf6;color:#fff;margin-top:8px}
-.btn-limpar{background:#ef4444;color:#fff;font-size:.85rem;margin-top:8px}
-.btn-pdf{background:#dc2626;color:#fff;margin-top:8px}
+.btn-back{background:#f59e0b;color:#fff;margin-top:15px;font-weight:700;border:0}
+.btn-back:hover{background:#d97706}
+.btn-auto{background:#10b981;color:#fff;padding:8px;font-size:.8rem;margin-top:4px;display:none;border:0}
+.btn-otimizar{background:#f59e0b;color:#fff;font-size:.9rem;margin-top:4px;border:0}
+.btn-salvar{background:#0ea5e9;color:#fff;margin-top:10px;border:0}
+.btn-historico{background:#8b5cf6;color:#fff;margin-top:8px;border:0}
+.btn-limpar{background:#ef4444;color:#fff;font-size:.85rem;margin-top:8px;border:0}
+.btn-pdf{background:#dc2626;color:#fff;margin-top:8px;border:0}
 .results{display:none}
 .result-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.93rem;gap:10px}
 .result-row:last-child{border-bottom:none}
@@ -64,6 +64,14 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .warn{color:#b45309;font-size:.78rem;margin-top:14px;display:block;background:#fef3c7;padding:10px;border-radius:8px}
 @media(prefers-color-scheme:dark){.warn{background:#2b2410;color:#fcd34d}}
 .tag{display:inline-block;background:var(--line);padding:2px 10px;border-radius:12px;font-size:.75rem;font-weight:bold;color:var(--mute);margin-top:4px}
+
+/* BLOCO ALÍQUOTA FINAL */
+.aliq-box{background:#e0f2fe;padding:12px;border-radius:10px;margin-top:10px;border-left:4px solid #0284c7;display:flex;justify-content:space-between;align-items:center}
+@media(prefers-color-scheme:dark){.aliq-box{background:#0f2535;border-left-color:#38bdf8}}
+.aliq-box .aliq-label{font-size:.85rem;font-weight:600;color:#075985}
+@media(prefers-color-scheme:dark){.aliq-box .aliq-label{color:#7dd3fc}}
+.aliq-box .aliq-valor{font-size:1.25rem;font-weight:800;color:#0369a1}
+@media(prefers-color-scheme:dark){.aliq-box .aliq-valor{color:#38bdf8}}
 
 /* HISTÓRICO CALCULADORA */
 .hist-item{background:var(--card);border-radius:10px;padding:10px;margin-bottom:8px;font-size:.82rem;border-left:3px solid var(--acc);position:relative;border:1px solid var(--line)}
@@ -82,10 +90,23 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .modal-box{background:var(--card);border-radius:16px;padding:20px;max-width:400px;width:100%;border:1px solid var(--line)}
 .modal-box h3{margin-top:0;color:var(--acc)}
 .modal-box input{margin-bottom:10px}
+
+/* TOAST MODERNO */
+.toast-container{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2000;width:calc(100% - 32px);max-width:420px;pointer-events:none}
+.toast{background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid #10b981;border-radius:12px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.15);display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:600;opacity:0;transform:translateY(-20px);transition:all .35s cubic-bezier(.4,0,.2,1);pointer-events:auto}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast-icon{font-size:1.2rem;flex-shrink:0}
+.toast.err{border-left-color:#ef4444}
+.toast.err .toast-icon{color:#ef4444}
+
 @media(max-width:420px){.grid-2,.grid-3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+
+<!-- CONTAINER DO TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
 <main>
 <h1>Plantões e rendas</h1>
 
@@ -95,7 +116,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
   <button class="tab" onclick="trocarAba('calculadora',this)">🧮 Calculadora Inteligente</button>
 </div>
 
-<!-- ABA PLANTÕES E RENDAS (ORIGINAL PRESERVADO) -->
+<!-- ABA PLANTÕES E RENDAS -->
 <div id="aba-plantao" class="aba-conteudo active">
 <form id="f" class="box">
 <div class="grid">
@@ -204,19 +225,29 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="result-row"><span>(-) Reserva de Caixa</span><strong id="resReserva" style="color:#f59e0b;">R$ 0,00</strong></div>
     <div class="result-row" style="margin-top:8px; font-weight:bold;"><span>Pró-labore Líquido</span><strong id="resProLabLiq" style="color:#10b981;">R$ 0,00</strong></div>
     <div class="result-row" style="font-weight:bold;"><span>Lucro Distribuído (Sem IR)</span><strong id="resLucro" style="color:#10b981;">R$ 0,00</strong></div>
+
     <div class="custo-box">
       <span style="font-size:0.95rem; font-weight:bold;">🏢 Custo Total da Empresa (Saídas)</span>
       <span class="total" id="resCustoTotal">R$ 0,00</span>
       <div style="font-size:0.78rem; color:#7f1d1d; margin-top:6px;">Soma de DAS + Pró-labore bruto + Contador + Despesas + Taxas + Reserva.</div>
     </div>
+
+    <!-- BLOCO ALÍQUOTA FINAL -->
+    <div class="aliq-box">
+      <span class="aliq-label">📊 Alíquota Final (Impostos / Faturamento)</span>
+      <span class="aliq-valor" id="resAliquotaFinal">0,00%</span>
+    </div>
+
     <div class="highlight">
       <span style="font-size:0.95rem; font-weight:bold;">💰 Total no seu bolso este mês</span>
       <span class="total" id="resTotalBolso">R$ 0,00</span>
       <span class="tag" id="tagTipo">SLU</span>
     </div>
+
     <div class="economia-box" id="economiaBox" style="display:none;">
       <strong>💡 Otimização ativa:</strong> Pró-labore ajustado para <span id="resProlabOtim"></span> para minimizar INSS e manter Fator R (28%). Economia estimada de INSS: <strong id="resEconomia"></strong>.
     </div>
+
     <span class="warn">⚠️ Simulação aproximada. Consulte seu contador para enquadramento fiscal, distribuição de lucros e obrigações acessórias.</span>
 
     <button class="btn-salvar" onclick="salvarMes()">💾 Salvar este mês no Histórico</button>
@@ -251,6 +282,20 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 </div>
 
 <script>
+// ============ TOAST MODERNO ============
+function showToast(msg, tipo = 'ok') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast' + (tipo === 'err' ? ' err' : '');
+  toast.innerHTML = `<span class="toast-icon">${tipo === 'err' ? '⚠️' : '✅'}</span><span>${msg}</span>`;
+  container.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('show'));
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 400);
+  }, 3000);
+}
+
 // ============ CÓDIGO ORIGINAL (PLANTÕES E RENDAS) ============
 const $=id=>document.getElementById(id),K='rendas-anderson-v5';
 const R=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -506,6 +551,10 @@ function calcular() {
   const lucroParaDistribuir = Math.max(0, lucroDisponivel - reserva);
   const totalBolso = prolaboreLiquido + lucroParaDistribuir;
 
+  // Alíquota Final: (DAS + INSS + IRRF + Outras Taxas) / Faturamento
+  const totalImpostos = das + inss + irrf + outrasTaxas;
+  const aliquotaFinal = faturamento > 0 ? (totalImpostos / faturamento) * 100 : 0;
+
   document.getElementById('resFat').innerText = formatBRL(faturamento);
   document.getElementById('resDas').innerText = formatBRL(das);
   document.getElementById('resInss').innerText = formatBRL(inss + irrf);
@@ -516,6 +565,7 @@ function calcular() {
   document.getElementById('resLucro').innerText = formatBRL(lucroParaDistribuir);
   document.getElementById('resCustoTotal').innerText = formatBRL(custoTotalEmpresa);
   document.getElementById('resTotalBolso').innerText = formatBRL(totalBolso);
+  document.getElementById('resAliquotaFinal').innerText = aliquotaFinal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   document.getElementById('tagTipo').innerText = document.getElementById('tipoEmpresa').value;
 
   const economiaBox = document.getElementById('economiaBox');
@@ -576,7 +626,7 @@ function salvarMes() {
   const hist = getHistorico();
   hist.unshift(registro);
   setHistorico(hist);
-  alert('✅ Mês salvo no histórico!');
+  showToast('Mês salvo no histórico!');
   renderHistorico();
 }
 function renderHistorico() {
@@ -667,7 +717,7 @@ function confirmarEdicao() {
 }
 function exportarPDF() {
   const hist = getHistorico();
-  if (hist.length === 0) { alert('Nenhum mês salvo para exportar.'); return; }
+  if (hist.length === 0) { showToast('Nenhum mês salvo para exportar.', 'err'); return; }
   let totalReservado = 0, totalReservaIdeal = 0, totalBolso = 0;
   hist.forEach(item => { totalReservado += item.reserva; totalReservaIdeal += item.reservaIdeal; totalBolso += item.bolso; });
   const diferenca = Math.max(0, totalReservaIdeal - totalReservado);
