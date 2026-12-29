@@ -309,7 +309,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
     <div class="highlight">
       <span style="font-size:0.95rem; font-weight:bold;">💰 Total no seu bolso este mês</span>
       <span class="total" id="resTotalBolso">R$ 0,00</span>
-      <span class="total-reserva" id="resReservaBanco">R$ 0,00 Reserva no Banco 🏦</span>
+      <span class="total-reserva" id="resReservaBanco">R$ 0,00</span>
       <span class="tag" id="tagTipo">SLU</span>
     </div>
 
@@ -700,8 +700,10 @@ function calcular() {
   document.getElementById('resProLabLiq').innerText = formatBRL(prolaboreLiquido);
   document.getElementById('resLucro').innerText = formatBRL(lucroParaDistribuir);
   document.getElementById('resCustoTotal').innerText = formatBRL(custoTotalEmpresa);
-  document.getElementById('resTotalBolso').innerText = formatBRL(totalBolso);
-  document.getElementById('resReservaBanco').innerText = '+ ' + formatBRL(reserva) + ' Reserva no Banco 🏦';
+
+  document.getElementById('resTotalBolso').innerText = formatBRL(totalBolso) + ' na Carteira 💵';
+  document.getElementById('resReservaBanco').innerText = formatBRL(reserva) + ' Reserva no Banco 🏦';
+
   document.getElementById('resAliquotaFinal').innerText = aliquotaFinal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
   document.getElementById('tagTipo').innerText = document.getElementById('tipoEmpresa').value;
 
