@@ -104,7 +104,7 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .hist-btn:hover{background:var(--line)}
 .hist-edit{color:#1e40af}
 .hist-del{color:#ef4444}
-.hist-summary{background:#ede9fe;padding:12px;border-radius:10px;margin-bottom:12px;font-size:.85rem;color:#4c1d95}
+.hist-summary{background:#ede9fe;padding:12px;border-radius:10px;margin-bottom:12px;font-size:.85rem;color:#4c1d95;line-height:1.6}
 @media(prefers-color-scheme:dark){.hist-summary{background:#231a33;color:#ddd6fe}}
 .hist-summary strong{color:#3b0764}
 @media(prefers-color-scheme:dark){.hist-summary strong{color:#ede9fe}}
@@ -815,7 +815,7 @@ function salvarMes() {
   const mesAno = agora.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
   const reservaIdeal = faturamento * RESERVA_IDEAL_PCT;
 
-  const registro = { id: Date.now(), mesAno, faturamento, prolabore: prolaboreEfetivo, reserva: reservaEfetiva, reservaIdeal, lucro, bolso };
+  const registro = { id: Date.now(), mesAno, faturamento, prolabore: prolaboreEfetivo, reserva: reservaEfetiva, reservaIdeal, lucro, bolso, totalDespesas };
   const hist = getHistorico();
   hist.unshift(registro);
   setHistorico(hist);
@@ -832,15 +832,17 @@ function renderHistorico() {
     listaDiv.innerHTML = '';
     return;
   }
-  let totalReservado = 0, totalReservaIdeal = 0, totalBolso = 0;
+  let totalReservado = 0, totalReservaIdeal = 0, totalBolso = 0, totalDesp = 0;
   hist.forEach(item => {
     totalReservado += item.reserva;
     totalReservaIdeal += item.reservaIdeal;
     totalBolso += item.bolso;
+    totalDesp += (item.totalDespesas || 0);
   });
   const diferenca = Math.max(0, totalReservaIdeal - totalReservado);
   resumoDiv.innerHTML = `
-    <div>💰 <strong>Total já reservado:</strong> ${formatBRL(totalReservado)}</div>
+    <div>🏦 <strong>Total já reservado:</strong> ${formatBRL(totalReservado)}</div>
+    <div>💰 <strong>Total de Despesas:</strong> ${formatBRL(totalDesp)}</div>
     <div>📈 <strong>Poderia ter reservado a mais:</strong> ${formatBRL(diferenca)}</div>
     <div>💵 <strong>Total no bolso acumulado:</strong> ${formatBRL(totalBolso)}</div>
   `;
@@ -853,7 +855,8 @@ function renderHistorico() {
       <strong>${item.mesAno}</strong><br>
       Fat: ${formatBRL(item.faturamento)} • Pró-labore: ${formatBRL(item.prolabore)}<br>
       Reserva: ${formatBRL(item.reserva)} (ideal: ${formatBRL(item.reservaIdeal)})<br>
-      Lucro: ${formatBRL(item.lucro)} • Bolso: ${formatBRL(item.bolso)}
+      Lucro: ${formatBRL(item.lucro)} • Bolso: ${formatBRL(item.bolso)}<br>
+      Total de Despesas: ${formatBRL(item.totalDespesas || 0)}
     </div>
   `).join('');
 }
@@ -915,8 +918,8 @@ function confirmarEdicao() {
 function exportarPDF() {
   const hist = getHistorico();
   if (hist.length === 0) { showToast('Nenhum mês salvo para exportar.', 'err'); return; }
-  let totalReservado = 0, totalReservaIdeal = 0, totalBolso = 0;
-  hist.forEach(item => { totalReservado += item.reserva; totalReservaIdeal += item.reservaIdeal; totalBolso += item.bolso; });
+  let totalReservado = 0, totalReservaIdeal = 0, totalBolso = 0, totalDesp = 0;
+  hist.forEach(item => { totalReservado += item.reserva; totalReservaIdeal += item.reservaIdeal; totalBolso += item.bolso; totalDesp += (item.totalDespesas || 0); });
   const diferenca = Math.max(0, totalReservaIdeal - totalReservado);
   let linhas = hist.map(item => `
     <tr>
@@ -927,14 +930,15 @@ function exportarPDF() {
       <td>${formatBRL(item.reservaIdeal)}</td>
       <td>${formatBRL(item.lucro)}</td>
       <td>${formatBRL(item.bolso)}</td>
+      <td>${formatBRL(item.totalDespesas || 0)}</td>
     </tr>
   `).join('');
   const htmlPDF = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Histórico de Reservas</title>
     <style>body{font-family:Arial;padding:20px;color:#1e293b}h1{color:#1e40af;font-size:18px}.resumo{background:#ede9fe;padding:12px;border-radius:8px;margin-bottom:15px;font-size:13px}table{width:100%;border-collapse:collapse;font-size:11px}th{background:#1e40af;color:#fff;padding:6px;text-align:left}td{border-bottom:1px solid #cbd5e1;padding:6px}.total{font-weight:bold;background:#f1f5f9}@media print{button{display:none}}</style></head>
     <body><h1>📅 Histórico de Reservas</h1>
-    <div class="resumo"><strong>Total já reservado:</strong> ${formatBRL(totalReservado)}<br><strong>Poderia ter reservado a mais:</strong> ${formatBRL(diferenca)}<br><strong>Total no bolso acumulado:</strong> ${formatBRL(totalBolso)}</div>
-    <table><thead><tr><th>Mês</th><th>Faturamento</th><th>Pró-labore</th><th>Reserva</th><th>Reserva Ideal</th><th>Lucro</th><th>Bolso</th></tr></thead>
-    <tbody>${linhas}<tr class="total"><td colspan="3">TOTAIS</td><td>${formatBRL(totalReservado)}</td><td>${formatBRL(totalReservaIdeal)}</td><td>-</td><td>${formatBRL(totalBolso)}</td></tr></tbody></table>
+    <div class="resumo"><strong>Total já reservado:</strong> ${formatBRL(totalReservado)}<br><strong>Total de Despesas:</strong> ${formatBRL(totalDesp)}<br><strong>Poderia ter reservado a mais:</strong> ${formatBRL(diferenca)}<br><strong>Total no bolso acumulado:</strong> ${formatBRL(totalBolso)}</div>
+    <table><thead><tr><th>Mês</th><th>Faturamento</th><th>Pró-labore</th><th>Reserva</th><th>Reserva Ideal</th><th>Lucro</th><th>Bolso</th><th>Despesas</th></tr></thead>
+    <tbody>${linhas}<tr class="total"><td colspan="3">TOTAIS</td><td>${formatBRL(totalReservado)}</td><td>${formatBRL(totalReservaIdeal)}</td><td>-</td><td>${formatBRL(totalBolso)}</td><td>${formatBRL(totalDesp)}</td></tr></tbody></table>
     <p style="font-size:10px;color:#64748b;margin-top:20px;">Gerado em ${new Date().toLocaleString('pt-BR')}</p>
     <button onclick="window.print()" style="margin-top:20px;padding:10px 20px;background:#1e40af;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨️ Imprimir / Salvar como PDF</button></body></html>`;
   const janela = window.open('', '_blank');
