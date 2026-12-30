@@ -143,6 +143,11 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 .confirm-cancel{background:var(--line);color:var(--ink)}
 .confirm-ok{background:#ef4444;color:#fff}
 
+/* LINHA COMPACTA PF/PJ + NOME */
+.fonte-row{display:flex;gap:6px;align-items:stretch}
+.fonte-row select{width:72px;flex-shrink:0;font-size:.85rem;font-weight:700;text-align:center;padding:9px 4px}
+.fonte-row input{flex:1;min-width:0}
+
 @media(max-width:420px){.grid-2,.grid-3{grid-template-columns:1fr}}
 </style>
 </head>
@@ -208,7 +213,15 @@ table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px sol
 <div class="grid">
 <label>Data<input id="data" type="date" required></label>
 <label>Tipo<select id="tipo"><option value="extra">Extra (PIX)</option><option value="clt">Salário CLT</option><option value="passagem">Passagem (só passou pela conta)</option></select></label>
-<label>Quem pagou<input id="fonte" list="fontes" required></label>
+<label>Quem pagou (CPF/CNPJ)
+  <div class="fonte-row">
+    <select id="pfSelect" title="Pessoa Física ou Jurídica">
+      <option value="pj">PJ</option>
+      <option value="pf">PF</option>
+    </select>
+    <input id="fonte" list="fontes" placeholder="Nome ou CPF/CNPJ" required>
+  </div>
+</label>
 <label>Turno<select id="turno"><option>SD 12h</option><option>SN 12h</option><option>DN 24h</option><option>Mensal</option></select></label>
 <label>Quem trabalhou<input id="quem" value="Martins" required></label>
 <label>Valor (CLT: bruto)<input id="valor" class="m" inputmode="numeric" required></label>
@@ -496,6 +509,7 @@ function tela(){
     linha('Repassado a condutores',D('− '+R(rep)))+linha('Ficou com você',R(liq+ext-rep))+
     linha('Renda tributável projetada no ano',R(anual))+linha('IR estimado no ano',D(R(ir)))+linha('IR retido projetado',D(R(ret)))+
     linha('Carnê-leão deste mês (já incluído na reserva)',D(R(carne)))+
+    `<button class="btn-pdf" style="margin-top:8px;background:#0ea5e9" onclick="copiarDarf(${carne})">📋 Copiar valor para DARF (cód. 0190): ${R(carne)}</button>`+
     `<small>Projeção pela média de ${n} mês(es) com lançamento. Lance os meses completos.</small>`;
   const botao=x=>`<button class="del" data-id="${esc(x.id)}" aria-label="Excluir">×</button>`;
   $('lista').innerHTML=mes.map(x=>linha(`${br(x.data)} ${esc(x.fonte)}<br><small>${x.tipo==='clt'?'CLT':x.tipo==='extra'?'Extra':'Passagem'}, ${esc(x.turno)}, ${esc(x.quem)}${x.pf?', pessoa física':''}${x.ir?', '+D('IR '+R(x.ir)):''}</small>`,R(x.tipo==='clt'?x.liquido:x.valor)+botao(x))).join('')||'Nenhum lançamento neste mês.';
@@ -506,8 +520,20 @@ function tela(){
   const g={};L.filter(x=>x.tipo!=='passagem').forEach(x=>{const k=x.data.slice(0,7);g[k]=(g[k]||0)+(x.tipo==='clt'?x.liquido:x.valor)-x.repasse});
   $('hist').innerHTML=Object.keys(g).sort().reverse().map(k=>linha(k.split('-').reverse().join('/'),R(g[k]))).join('')||'O histórico aparece aqui.';
 }
+
+// Copiar valor para DARF
+function copiarDarf(valor){
+  const texto = valor.toFixed(2).replace('.', ',');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).then(() => showToast('Valor copiado: R$ ' + texto + ' (DARF 0190)'))
+      .catch(() => showToast('Não foi possível copiar. Valor: R$ ' + texto, 'err'));
+  } else {
+    showToast('Valor para DARF (0190): R$ ' + texto);
+  }
+}
+
 document.querySelectorAll('.m').forEach(el=>el.oninput=()=>{const d=el.value.replace(/\D/g,'');el.value=d?F(d/100):''});
-$('fonte').onchange=()=>$('pf').checked=/condutor/i.test($('fonte').value);
+$('pfSelect').onchange=()=>{ $('pf').checked = $('pfSelect').value === 'pf'; };
 $('f').onsubmit=e=>{
   e.preventDefault();
   const v=id=>$(id).value,tipo=v('tipo'),valor=num(v('valor')),repasse=num(v('repasse'));
@@ -520,7 +546,8 @@ $('f').onsubmit=e=>{
   }
   if(valor<=0)return aviso('Informe um valor maior que zero.');
   if(liquido>valor||repasse>valor)return aviso('Líquido e repasse não podem passar do valor.');
-  L.push({id:uid(),data:v('data'),tipo,fonte:v('fonte').trim(),turno:v('turno'),quem:v('quem').trim(),valor,liquido,repasse,ir:tipo==='passagem'?0:num(v('ir')),dr:repasse>0?v('dr')||v('data'):'',pf:tipo==='extra'&&$('pf').checked});
+  const pfMarcado = $('pf').checked;
+  L.push({id:uid(),data:v('data'),tipo,fonte:v('fonte').trim(),turno:v('turno'),quem:v('quem').trim(),valor,liquido,repasse,ir:tipo==='passagem'?0:num(v('ir')),dr:repasse>0?v('dr')||v('data'):'',pf:tipo==='extra'&&pfMarcado});
   $('mes').value=v('data').slice(0,7);['valor','liquido','repasse','ir','dr'].forEach(i=>$(i).value='');salvar();tela();
 };
 $('lista').onclick=e=>{
