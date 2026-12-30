@@ -510,7 +510,14 @@ document.querySelectorAll('.m').forEach(el=>el.oninput=()=>{const d=el.value.rep
 $('fonte').onchange=()=>$('pf').checked=/condutor/i.test($('fonte').value);
 $('f').onsubmit=e=>{
   e.preventDefault();
-  const v=id=>$(id).value,tipo=v('tipo'),valor=num(v('valor')),repasse=num(v('repasse')),liquido=tipo==='clt'?num(v('liquido'))||valor:valor;
+  const v=id=>$(id).value,tipo=v('tipo'),valor=num(v('valor')),repasse=num(v('repasse'));
+  let liquido;
+  if(tipo==='clt'){
+    liquido=num(v('liquido'));
+    if(liquido<=0)return aviso('Para Salário CLT, preencha o campo Líquido (valor que caiu na conta).');
+  }else{
+    liquido=valor;
+  }
   if(valor<=0)return aviso('Informe um valor maior que zero.');
   if(liquido>valor||repasse>valor)return aviso('Líquido e repasse não podem passar do valor.');
   L.push({id:uid(),data:v('data'),tipo,fonte:v('fonte').trim(),turno:v('turno'),quem:v('quem').trim(),valor,liquido,repasse,ir:tipo==='passagem'?0:num(v('ir')),dr:repasse>0?v('dr')||v('data'):'',pf:tipo==='extra'&&$('pf').checked});
